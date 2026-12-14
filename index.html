@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液态玻璃参考卡片</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --text:#fff;
+  --text-secondary:rgba(235,235,245,.6);
+  --text-tertiary:rgba(235,235,245,.3);
+  --accent:#64d2ff;
+}
+body{
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  padding:32px 20px;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--text);
+  background:#0d1017;
+  -webkit-font-smoothing:antialiased;
+}
+.scene{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background-color:#0d1017;
+  background-image:
+    linear-gradient(rgba(13,16,23,.42),rgba(13,16,23,.68)),
+    radial-gradient(circle at 18% 18%,rgba(74,91,180,.48),transparent 38%),
+    radial-gradient(circle at 82% 24%,rgba(118,58,154,.42),transparent 34%),
+    radial-gradient(circle at 65% 88%,rgba(23,118,147,.38),transparent 40%);
+}
+.scene-copy{position:absolute;inset:auto}
+.scene-copy .word-field{position:absolute}
+.word-field{
+  position:fixed;
+  inset:-12%;
+  z-index:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-around;
+  overflow:hidden;
+  pointer-events:none;
+  user-select:none;
+  transform:rotate(-8deg) scale(1.12);
+  color:rgba(235,235,245,.22);
+  font-size:clamp(24px,3.2vw,48px);
+  font-weight:700;
+  line-height:1.35;
+  letter-spacing:.06em;
+  white-space:nowrap;
+}
+.word-field span:nth-child(even){transform:translateX(-110px);color:rgba(100,210,255,.25)}
+.word-field span:nth-child(3n){color:rgba(206,180,255,.24)}
+.reference-card{
+  position:relative;
+  width:min(680px,100%);
+  padding:32px;
+  border-radius:26px;
+  overflow:hidden;
+  background:rgba(255,255,255,.01);
+  box-shadow:0 12px 40px rgba(0,0,0,var(--shadow,.35));
+  cursor:grab;
+  touch-action:none;
+}
+.reference-card.dragging{
+  cursor:grabbing;
+  user-select:none;
+  -webkit-user-select:none;
+  box-shadow:0 20px 60px rgba(0,0,0,calc(var(--shadow,.35) + .15));
+}
+.refraction-layer{
+  position:absolute;
+  inset:-40px;
+  z-index:0;
+  overflow:hidden;
+  filter:url(#liquid_glass_filter) blur(1px) saturate(1.6) brightness(1.04);
+  -webkit-filter:url(#liquid_glass_filter) blur(1px) saturate(1.6) brightness(1.04);
+  pointer-events:none;
+}
+.reference-card::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  border-radius:inherit;
+  box-shadow:
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,var(--gloss,.55)),
+    inset -1px -1.5px 1px -1px rgba(255,255,255,calc(var(--gloss,.55)*.4)),
+    inset 0 0 18px rgba(255,255,255,.06);
+  pointer-events:none;
+}
+.reference-card>*:not(.refraction-layer){position:relative;z-index:1}
+.card-header{display:flex;align-items:center;gap:20px}
+.mark{
+  width:72px;
+  height:72px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  color:#fff;
+  font-size:20px;
+  font-weight:600;
+  letter-spacing:-.04em;
+  background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(100,210,255,.08));
+  border:.5px solid rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 24px rgba(0,0,0,.24);
+}
+.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--accent);margin-bottom:6px}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.03em;font-weight:700}
+.subtitle{margin-top:8px;color:var(--text-secondary);font-size:14px;line-height:1.6}
+.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+.spec{
+  min-width:0;
+  padding:16px 18px;
+  border-radius:16px;
+  background:rgba(255,255,255,.04);
+  backdrop-filter:blur(12px) saturate(160%) brightness(1.05);
+  -webkit-backdrop-filter:blur(12px) saturate(160%) brightness(1.05);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 20px rgba(0,0,0,.22);
+}
+.spec-label{display:block;color:var(--text-tertiary);font-size:10px;letter-spacing:.08em;white-space:nowrap}
+.spec-value{display:block;margin-top:7px;color:var(--text);font-size:20px;font-weight:600;letter-spacing:-.02em}
+.card-note{margin-top:22px;color:var(--text-secondary);font-size:13px;line-height:1.7}
+.tune-panel{
+  position:fixed;
+  right:16px;
+  bottom:16px;
+  z-index:99;
+  width:236px;
+  padding:14px 16px 12px;
+  border-radius:16px;
+  background:rgba(18,22,31,.85);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 10px 30px rgba(0,0,0,.4);
+  font-size:12px;
+}
+.tune-title{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:12px;letter-spacing:.06em;color:var(--accent);margin-bottom:10px}
+.tune-title button{background:none;border:0;color:var(--text-secondary);font-size:11px;cursor:pointer;padding:2px 4px}
+.tune-title button:hover{color:var(--text)}
+.tune-actions{display:flex;gap:6px}
+.tune-title #tuneExport{color:var(--accent)}
+.tune-row{display:grid;grid-template-columns:52px 1fr 44px;align-items:center;gap:8px;margin:7px 0;color:var(--text-secondary)}
+.tune-row output{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.tune-row input[type=range]{width:100%;accent-color:var(--accent);height:16px;cursor:pointer}
+@media(max-width:560px){
+  body{padding:20px 16px}
+  .reference-card{padding:24px 20px}
+  .card-header{align-items:flex-start;gap:16px}
+  .mark{width:56px;height:56px;font-size:16px}
+  h1{font-size:25px}
+  .specs{grid-template-columns:1fr;gap:10px;margin-top:22px}
+  .spec{display:flex;align-items:center;justify-content:space-between;padding:13px 15px}
+  .spec-value{margin-top:0;font-size:18px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="liquid_glass_filter" x="0%" y="0%" width="100%" height="100%" filterUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
+      <feImage id="lgMap" x="0" y="0" width="100%" height="100%" result="displacement-map" preserveAspectRatio="none"/>
+      <feDisplacementMap in="SourceGraphic" in2="displacement-map" scale="60" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+<div class="scene" id="scene" aria-hidden="true">
+<div class="word-field">
+  <span>LIQUID GLASS · 液态玻璃 · REFRACTION · LIQUID GLASS · 液态玻璃</span>
+  <span>光线折射 · 高斯模糊 · 镜面边缘 · LIQUID GLASS · 光线折射</span>
+  <span>REFRACTION · 液态玻璃 · BLUR 2 PX · SCALE 25 · REFRACTION</span>
+  <span>液态玻璃参考卡片 · LIQUID GLASS · 液态玻璃参考卡片</span>
+  <span>LIQUID GLASS · 液态玻璃 · REFRACTION · LIQUID GLASS · 液态玻璃</span>
+  <span>光线折射 · 高斯模糊 · 镜面边缘 · LIQUID GLASS · 光线折射</span>
+  <span>REFRACTION · 液态玻璃 · BLUR 2 PX · SCALE 25 · REFRACTION</span>
+  <span>液态玻璃参考卡片 · LIQUID GLASS · 液态玻璃参考卡片</span>
+  <span>LIQUID GLASS · 液态玻璃 · REFRACTION · LIQUID GLASS · 液态玻璃</span>
+  <span>光线折射 · 高斯模糊 · 镜面边缘 · LIQUID GLASS · 光线折射</span>
+  <span>REFRACTION · 液态玻璃 · BLUR 2 PX · SCALE 25 · REFRACTION</span>
+  <span>液态玻璃参考卡片 · LIQUID GLASS · 液态玻璃参考卡片</span>
+</div>
+</div>
+<main class="reference-card" aria-labelledby="card-title">
+  <div class="refraction-layer" id="refractionLayer" aria-hidden="true"></div>
+  <div class="card-header">
+    <div class="mark" aria-hidden="true">LG</div>
+    <div>
+      <p class="eyebrow">LIQUID GLASS / REFERENCE</p>
+      <h1 id="card-title">液态玻璃</h1>
+      <p class="subtitle">背景折射、轻微柔化与镜面边缘高光。</p>
+    </div>
+  </div>
+  <div class="specs" aria-label="材质参数">
+    <div class="spec"><span class="spec-label">DISPLACEMENT</span><strong class="spec-value">60</strong></div>
+    <div class="spec"><span class="spec-label">BACKDROP BLUR</span><strong class="spec-value">1 px</strong></div>
+    <div class="spec"><span class="spec-label">SATURATION</span><strong class="spec-value">160%</strong></div>
+  </div>
+  <p class="card-note">按住卡片可拖拽移动；右下角面板可实时调节玻璃参数，调好后把数值写回文件即可。</p>
+</main>
+<aside class="tune-panel" aria-label="玻璃参数调节">
+  <div class="tune-title"><span>玻璃参数</span><span class="tune-actions"><button type="button" id="tuneReset">重置</button><button type="button" id="tuneExport">导出模板</button></span></div>
+  <label class="tune-row"><span>折射强度</span><input type="range" id="pDisp" min="0" max="200" step="1" value="60"><output id="oDisp">60</output></label>
+  <label class="tune-row"><span>边缘宽度</span><input type="range" id="pEdge" min="6" max="80" step="1" value="28"><output id="oEdge">28px</output></label>
+  <label class="tune-row"><span>模糊</span><input type="range" id="pBlur" min="0" max="12" step="0.5" value="1"><output id="oBlur">1px</output></label>
+  <label class="tune-row"><span>饱和度</span><input type="range" id="pSat" min="100" max="300" step="5" value="160"><output id="oSat">160%</output></label>
+  <label class="tune-row"><span>亮度</span><input type="range" id="pBright" min="80" max="140" step="2" value="104"><output id="oBright">104%</output></label>
+  <label class="tune-row"><span>底色透明</span><input type="range" id="pTint" min="0" max="12" step="0.5" value="1"><output id="oTint">1%</output></label>
+  <label class="tune-row"><span>边缘高光</span><input type="range" id="pGloss" min="0" max="100" step="5" value="55"><output id="oGloss">55%</output></label>
+  <label class="tune-row"><span>圆角</span><input type="range" id="pRadius" min="0" max="60" step="1" value="26"><output id="oRadius">26px</output></label>
+  <label class="tune-row"><span>投影</span><input type="range" id="pShadow" min="0" max="80" step="1" value="35"><output id="oShadow">35%</output></label>
+  <label class="tune-row"><span>卡片宽度</span><input type="range" id="pWidth" min="320" max="900" step="10" value="680"><output id="oWidth">680px</output></label>
+</aside>
+<script>
+(function(){
+  // 在页面被脚本改动前留存原始源码，供"导出模板"使用
+  var SRC = '<!doctype html>\n' + document.documentElement.outerHTML;
+  var scene = document.getElementById('scene');
+  var layer = document.getElementById('refractionLayer');
+  var card = document.querySelector('.reference-card');
+  var copy = scene.cloneNode(true);
+  copy.removeAttribute('id');
+  copy.classList.add('scene-copy');
+  layer.appendChild(copy);
+
+  function syncBackground(){
+    var rect = layer.getBoundingClientRect();
+    copy.style.width = innerWidth + 'px';
+    copy.style.height = innerHeight + 'px';
+    copy.style.left = -rect.left + 'px';
+    copy.style.top = -rect.top + 'px';
+  }
+
+  /* ---- 玻璃参数（右下角面板实时调节） ---- */
+  var lgMap = document.getElementById('lgMap');
+  var lgDisp = document.querySelector('#liquid_glass_filter feDisplacementMap');
+  var DEFAULTS = {disp:60, edge:28, blur:1, sat:160, bright:104, tint:1, gloss:55, radius:26, shadow:35, width:680};
+  var P = Object.assign({}, DEFAULTS);
+
+  // 生成"边缘透镜"位移贴图：中心平坦(128灰)，越靠边缘折射越强
+  function buildMap(){
+    var rect = layer.getBoundingClientRect();
+    var s = Math.min(1, 480 / rect.width);
+    var w = Math.max(2, Math.round(rect.width * s));
+    var h = Math.max(2, Math.round(rect.height * s));
+    var cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    var ctx = cv.getContext('2d');
+    var img = ctx.createImageData(w, h), d = img.data;
+    var m = 40 * s;            // 折射层比卡片大 40px
+    var r = P.radius * s;      // 卡片圆角
+    var edge = Math.max(1, P.edge * s);
+    var hx = w / 2 - m - r, hy = h / 2 - m - r;
+    for (var y = 0; y < h; y++){
+      for (var x = 0; x < w; x++){
+        var px = x - w / 2, py = y - h / 2;
+        var qx = Math.abs(px) - hx, qy = Math.abs(py) - hy;
+        var ax = Math.max(qx, 0), ay = Math.max(qy, 0);
+        var dist = Math.hypot(ax, ay) + Math.min(Math.max(qx, qy), 0) - r;
+        var R = 128, G = 128;
+        if (dist > -edge && dist <= 0){
+          var t = 1 + dist / edge, f = t * t;   // 边缘处最强，向内平滑衰减
+          var nx, ny;
+          if (ax > 0 || ay > 0){
+            var l = Math.hypot(ax, ay);
+            nx = (px < 0 ? -ax : ax) / l; ny = (py < 0 ? -ay : ay) / l;
+          } else if (qx > qy){ nx = px < 0 ? -1 : 1; ny = 0; }
+          else { nx = 0; ny = py < 0 ? -1 : 1; }
+          R = Math.round(128 + nx * f * 127);
+          G = Math.round(128 + ny * f * 127);
+        }
+        var i = (y * w + x) * 4;
+        d[i] = R; d[i+1] = G; d[i+2] = 128; d[i+3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    var url = cv.toDataURL();
+    lgMap.setAttribute('href', url);
+    lgMap.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', url);
+  }
+
+  var specValues = document.querySelectorAll('.spec-value');
+  function applyParams(){
+    lgDisp.setAttribute('scale', P.disp);
+    var f = 'url(#liquid_glass_filter) blur(' + P.blur + 'px) saturate(' + (P.sat/100) + ') brightness(' + (P.bright/100) + ')';
+    layer.style.filter = f;
+    layer.style.webkitFilter = f;
+    card.style.background = 'rgba(255,255,255,' + (P.tint/100) + ')';
+    card.style.setProperty('--gloss', P.gloss/100);
+    card.style.setProperty('--shadow', P.shadow/100);
+    card.style.borderRadius = P.radius + 'px';
+    card.style.width = 'min(' + P.width + 'px,100%)';
+    specValues[0].textContent = P.disp;
+    specValues[1].textContent = P.blur + ' px';
+    specValues[2].textContent = P.sat + '%';
+  }
+
+  var FIELDS = [
+    ['pDisp','oDisp','disp', function(v){return v}],
+    ['pEdge','oEdge','edge', function(v){return v+'px'}],
+    ['pBlur','oBlur','blur', function(v){return v+'px'}],
+    ['pSat','oSat','sat', function(v){return v+'%'}],
+    ['pBright','oBright','bright', function(v){return v+'%'}],
+    ['pTint','oTint','tint', function(v){return v+'%'}],
+    ['pGloss','oGloss','gloss', function(v){return v+'%'}],
+    ['pRadius','oRadius','radius', function(v){return v+'px'}],
+    ['pShadow','oShadow','shadow', function(v){return v+'%'}],
+    ['pWidth','oWidth','width', function(v){return v+'px'}]
+  ];
+  FIELDS.forEach(function(row){
+    var input = document.getElementById(row[0]);
+    var out = document.getElementById(row[1]);
+    input.addEventListener('input', function(){
+      P[row[2]] = +input.value;
+      out.textContent = row[3](input.value);
+      if (row[2] === 'edge' || row[2] === 'radius') buildMap();
+      applyParams();
+    });
+  });
+  document.getElementById('tuneReset').addEventListener('click', function(){
+    P = Object.assign({}, DEFAULTS);
+    FIELDS.forEach(function(row){
+      document.getElementById(row[0]).value = P[row[2]];
+      document.getElementById(row[1]).textContent = row[3](P[row[2]]);
+    });
+    buildMap();
+    applyParams();
+  });
+
+  /* ---- 导出模板：参数固化、剔除面板与调参代码的独立 HTML ---- */
+  function bake(src){
+    // CSS 定值
+    src = src.replace('width:min(680px,100%)', 'width:min(' + P.width + 'px,100%)');
+    src = src.replace(/(\.reference-card\{[\s\S]*?border-radius:)26px/, '$1' + P.radius + 'px');
+    src = src.replace('background:rgba(255,255,255,.01)', 'background:rgba(255,255,255,' + (P.tint/100) + ')');
+    src = src.replace('rgba(0,0,0,var(--shadow,.35))', 'rgba(0,0,0,' + (P.shadow/100) + ')');
+    src = src.replace('rgba(0,0,0,calc(var(--shadow,.35) + .15))', 'rgba(0,0,0,' + Math.min(1, P.shadow/100 + .15) + ')');
+    src = src.replace('rgba(255,255,255,var(--gloss,.55))', 'rgba(255,255,255,' + (P.gloss/100) + ')');
+    src = src.replace('rgba(255,255,255,calc(var(--gloss,.55)*.4))', 'rgba(255,255,255,' + (P.gloss/100*.4).toFixed(3) + ')');
+    src = src.split('blur(1px) saturate(1.6) brightness(1.04)').join('blur(' + P.blur + 'px) saturate(' + (P.sat/100) + ') brightness(' + (P.bright/100) + ')');
+    src = src.replace('scale="60"', 'scale="' + P.disp + '"');
+    src = src.replace('<strong class="spec-value">60</strong>', '<strong class="spec-value">' + P.disp + '</strong>');
+    src = src.replace('<strong class="spec-value">1 px</strong>', '<strong class="spec-value">' + P.blur + ' px</strong>');
+    src = src.replace('<strong class="spec-value">160%</strong>', '<strong class="spec-value">' + P.sat + '%</strong>');
+    // 剔除面板（HTML + CSS）
+    src = src.replace(/<aside class="tune-panel"[\s\S]*?<\/aside>\s*/, '');
+    src = src.replace(/\.tune-panel\{[\s\S]*?\.tune-row input\[type=range\]\{[^}]*\}\s*/, '');
+    // 脚本：去掉原始源码留存，换上固化贴图，剪掉调参/导出段
+    src = src.replace(/  \/\/ 在页面被脚本改动前留存原始源码[^\n]*\n  var SRC[^\n]*\n/, '');
+    var baked = "  /* 预生成的折射位移贴图（由设计稿按当前参数导出） */\n" +
+      "  var lgMap = document.getElementById('lgMap');\n" +
+      "  var MAP_URL = '" + lgMap.getAttribute('href') + "';\n" +
+      "  lgMap.setAttribute('href', MAP_URL);\n" +
+      "  lgMap.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', MAP_URL);\n\n";
+    var a = src.indexOf('  /* ---- 玻璃参数');
+    // lastIndexOf：结束标记的字面量也出现在本函数源码里，须取真正的监听器位置
+    var b = src.lastIndexOf("  addEventListener('resize', syncBackground);");
+    var rest = src.slice(b)
+      .replace('new ResizeObserver(function(){ syncBackground(); buildMap(); })', 'new ResizeObserver(syncBackground)')
+      .replace(/\s*buildMap\(\);\s*applyParams\(\);/, '');
+    src = src.slice(0, a) + baked + rest;
+    return src;
+  }
+
+  document.getElementById('tuneExport').addEventListener('click', function(){
+    buildMap(); // 确保贴图是当前参数
+    var html = bake(SRC);
+    var blob = new Blob([html], {type:'text/html;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'liquid-glass-template.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+
+  addEventListener('resize', syncBackground);
+  addEventListener('scroll', syncBackground, {passive:true});
+  if ('ResizeObserver' in window) new ResizeObserver(function(){ syncBackground(); buildMap(); }).observe(card);
+  syncBackground();
+  buildMap();
+  applyParams();
+
+  /* ---- 拖拽 ---- */
+  var dragging = false;
+  var startX = 0, startY = 0;   // 按下时的指针位置
+  var baseX = 0, baseY = 0;     // 按下时卡片已有的位移
+  var curX = 0, curY = 0;       // 当前位移
+
+  function clamp(x, y){
+    var r = card.getBoundingClientRect();
+    var left = r.left - curX, top = r.top - curY; // 去掉当前位移后的原始位置
+    var w = r.width, h = r.height;
+    var minX, maxX, minY, maxY;
+    if (w <= innerWidth - 16){ minX = 8 - left; maxX = innerWidth - 8 - left - w; }
+    else { minX = 60 - left - w; maxX = innerWidth - 60 - left; }
+    if (h <= innerHeight - 16){ minY = 8 - top; maxY = innerHeight - 8 - top - h; }
+    else { minY = 40 - top - h; maxY = innerHeight - 40 - top; }
+    return [Math.min(maxX, Math.max(minX, x)), Math.min(maxY, Math.max(minY, y))];
+  }
+
+  function applyPosition(){
+    card.style.transform = 'translate(' + curX + 'px,' + curY + 'px)';
+    syncBackground(); // 折射层跟着卡片走，玻璃里的背景保持对齐
+  }
+
+  card.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragging = true;
+    startX = e.clientX; startY = e.clientY;
+    baseX = curX; baseY = curY;
+    card.setPointerCapture(e.pointerId);
+    card.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  card.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var p = clamp(baseX + e.clientX - startX, baseY + e.clientY - startY);
+    curX = p[0]; curY = p[1];
+    applyPosition();
+  });
+
+  function endDrag(e){
+    if (!dragging) return;
+    dragging = false;
+    card.classList.remove('dragging');
+    if (card.hasPointerCapture(e.pointerId)) card.releasePointerCapture(e.pointerId);
+  }
+  card.addEventListener('pointerup', endDrag);
+  card.addEventListener('pointercancel', endDrag);
+
+  addEventListener('resize', function(){
+    var p = clamp(curX, curY);
+    curX = p[0]; curY = p[1];
+    applyPosition();
+  });
+})();
+</script>
+</body>
+</html>
